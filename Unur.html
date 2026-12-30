@@ -439,10 +439,17 @@
           <label>Email<input id="loginEmail" name="email" type="email" autocomplete="username" required /></label>
           <label>Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required /></label>
           <button type="submit">Log In</button>
+          <button id="forgotPasswordButton" type="button">Forgot password?</button>
         </form>
         <div id="accountPanel" hidden>
           <p id="signedInEmail"></p>
           <button id="logoutButton" type="button">Log Out</button>
+          <button id="togglePasswordForm" type="button">Set / Change Password</button>
+          <form class="auth-form" id="passwordForm" hidden>
+            <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            <label>Confirm new password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            <button type="submit">Update Password</button>
+          </form>
         </div>
         <p id="authStatus" class="auth-status" role="status" aria-live="polite">Checking secure executive access…</p>
       </section>
@@ -752,6 +759,7 @@ const meetingAccessNotice = document.getElementById("meetingAccessNotice");
 const loginForm = document.getElementById("loginForm");
 const accountPanel = document.getElementById("accountPanel");
 const authStatus = document.getElementById("authStatus");
+const passwordForm = document.getElementById("passwordForm");
 let isExecutive = false;
 let authRequest = 0;
 
@@ -970,20 +978,60 @@ loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = loginForm.querySelector('button[type="submit"]');
   button.disabled = true;
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: document.getElementById("loginEmail").value.trim(),
-    password: document.getElementById("loginPassword").value,
-  });
-  button.disabled = false;
-  if (error) { setAuthStatus("Sign-in failed: " + error.message, true); return; }
-  document.getElementById("loginPassword").value = "";
-  await applySession(data.session);
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: document.getElementById("loginEmail").value.trim(),
+      password: document.getElementById("loginPassword").value,
+    });
+    if (error) { setAuthStatus("Sign-in failed: " + error.message, true); return; }
+    document.getElementById("loginPassword").value = "";
+    await applySession(data.session);
+  } catch (error) {
+    setAuthStatus("Could not reach the sign-in service: " + error.message, true);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
   const { error } = await supabase.auth.signOut();
   if (error) { setAuthStatus("Could not sign out: " + error.message, true); return; }
   await applySession(null);
+});
+
+document.getElementById("forgotPasswordButton").addEventListener("click", async () => {
+  const email = document.getElementById("loginEmail").value.trim();
+  if (!email) { setAuthStatus("Enter your executive account email first.", true); return; }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname,
+  });
+  if (error) { setAuthStatus("Could not send password reset instructions: " + error.message, true); return; }
+  setAuthStatus("If that email has an account, password reset instructions will be sent.");
+});
+
+document.getElementById("togglePasswordForm").addEventListener("click", () => {
+  passwordForm.hidden = !passwordForm.hidden;
+});
+
+passwordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = document.getElementById("newPassword").value;
+  const confirmation = document.getElementById("confirmPassword").value;
+  if (password.length < 8) { setAuthStatus("Use a password with at least 8 characters.", true); return; }
+  if (password !== confirmation) { setAuthStatus("The passwords do not match.", true); return; }
+  const button = passwordForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) { setAuthStatus("Could not update the password: " + error.message, true); return; }
+    passwordForm.reset();
+    passwordForm.hidden = true;
+    setAuthStatus("Password updated.");
+  } catch (error) {
+    setAuthStatus("Could not reach the password service: " + error.message, true);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
