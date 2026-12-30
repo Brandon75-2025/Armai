@@ -287,6 +287,24 @@
         cursor: pointer;
       }
 
+      .meeting-form { max-width: 850px; }
+      .meeting-form fieldset { margin: 0 0 1.25rem; padding: 1.25rem; border: 1px solid #b7c9cd; border-radius: 10px; background: rgba(244, 247, 248, 0.96); }
+      .meeting-form legend { padding: 0 0.5rem; color: #0f4c5c; font-size: 1.15rem; font-weight: bold; }
+      .meeting-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+      .meeting-field { display: flex; flex-direction: column; gap: 0.3rem; font-weight: bold; }
+      .meeting-field.full-width { grid-column: 1 / -1; }
+      .meeting-field input, .meeting-field select, .meeting-field textarea { width: 100%; box-sizing: border-box; padding: 0.65rem; border: 1px solid #a9bbc0; border-radius: 6px; font: inherit; font-weight: normal; }
+      .meeting-field textarea { min-height: 90px; resize: vertical; }
+      .meeting-options { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-top: 0.5rem; }
+      .meeting-options label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: normal; }
+      .action-plan { width: 100%; border-collapse: collapse; }
+      .action-plan th, .action-plan td { padding: 0.45rem; border: 1px solid #b7c9cd; text-align: left; }
+      .action-plan th { color: #0f4c5c; background: #edf6f7; }
+      .action-plan input { width: 100%; box-sizing: border-box; padding: 0.55rem; border: 1px solid #a9bbc0; border-radius: 5px; font: inherit; }
+      .form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0 2rem; }
+      .form-actions button { border: none; border-radius: 6px; padding: 0.75rem 1.1rem; background: #0f4c5c; color: white; font: inherit; font-weight: bold; cursor: pointer; }
+      .form-actions button[type="reset"] { background: #53666b; }
+
       section {
         margin-bottom: 2rem;
       }
@@ -370,6 +388,22 @@
           font-size: 2.5rem;
         }
       }
+
+      @media (max-width: 700px) {
+        .meeting-grid { grid-template-columns: 1fr; }
+        .meeting-field.full-width { grid-column: auto; }
+        .action-plan th, .action-plan td { padding: 0.25rem; }
+      }
+
+      @media print {
+        body { background: white; color: black; font-size: 10pt; }
+        header, main > section:not(#meeting-form), #meeting-form > p, .form-actions { display: none !important; }
+        main { max-width: none; margin: 0; padding: 0; }
+        #meeting-form, .meeting-form { display: block; max-width: none; margin: 0; }
+        .meeting-form fieldset { break-inside: avoid; margin-bottom: 0.5rem; padding: 0.6rem; background: white; }
+        .meeting-field input, .meeting-field select, .meeting-field textarea, .action-plan input { border-color: #777; background: white; }
+        .meeting-field textarea { min-height: 52px; }
+      }
     </style>
   </head>
   <body>
@@ -378,6 +412,7 @@
         <a href="#home">Home</a>
         <a href="#about">About</a>
         <a href="#members">Community</a>
+        <a href="#meeting-form">Meeting Form</a>
         <a href="#contact">Contact</a>
       </nav>
     </header>
@@ -542,6 +577,51 @@
             </select>
           </label>
           <button type="submit">Add or Update Member</button>
+        </form>
+      </section>
+
+      <section id="meeting-form">
+        <h2>Association Meeting Report &amp; Minutes</h2>
+        <p>Use this form to record any UNUR ILONGOH Association meeting. Complete one form per meeting, then print it or save it as a PDF.</p>
+        <form class="meeting-form" id="meetingReportForm">
+          <fieldset><legend>1. Meeting Details</legend><div class="meeting-grid">
+            <label class="meeting-field full-width">Meeting Type<select name="meetingType"><option value="">Select meeting type</option><option>General Community Meeting</option><option>Executive Committee Meeting</option><option>Special / Emergency Meeting</option></select></label>
+            <label class="meeting-field">Date<input type="date" name="meetingDate" /></label><label class="meeting-field">Location / Village<input type="text" name="meetingLocation" /></label>
+            <label class="meeting-field">Time Started<input type="time" name="timeStarted" /></label><label class="meeting-field">Time Adjourned<input type="time" name="timeAdjourned" /></label>
+          </div></fieldset>
+          <fieldset><legend>2. Attendance &amp; Leadership</legend><div class="meeting-grid">
+            <label class="meeting-field">Chairperson<input name="chairperson" type="text" /></label><label class="meeting-field">Vice Chairperson<input name="viceChairperson" type="text" /></label>
+            <label class="meeting-field">Secretary (Note-taker)<input name="secretary" type="text" /></label><label class="meeting-field">Treasurer<input name="treasurer" type="text" /></label>
+            <label class="meeting-field">Youth Representative<input name="youthRepresentative" type="text" /></label><label class="meeting-field">Elder Representative<input name="elderRepresentative" type="text" /></label>
+            <label class="meeting-field full-width">Committee Members Present<textarea name="committeeMembersPresent"></textarea></label><label class="meeting-field">Total Community Members Present<input name="totalPresent" type="number" min="0" /></label><label class="meeting-field">Apologies / Absences<textarea name="apologies"></textarea></label>
+          </div></fieldset>
+          <fieldset><legend>3. Opening &amp; Prayer</legend><div class="meeting-grid">
+            <label class="meeting-field full-width">Opening Prayer Led By<input name="openingPrayer" type="text" /></label><label class="meeting-field full-width">Welcome Remarks &amp; Customary Acknowledgment<textarea name="customaryAcknowledgment"></textarea></label>
+          </div></fieldset>
+          <fieldset><legend>4. Review of Previous Meeting Minutes</legend><div class="meeting-grid">
+            <label class="meeting-field">Date of Last Meeting<input name="previousMeetingDate" type="date" /></label><div class="meeting-field">Minutes Confirmed As<div class="meeting-options"><label><input type="radio" name="minutesConfirmed" value="Accurate without changes" /> Accurate without changes</label><label><input type="radio" name="minutesConfirmed" value="Accurate with minor corrections" /> Accurate with minor corrections</label></div></div>
+            <label class="meeting-field full-width">Matters Arising / Follow-Up from Previous Action Items<textarea name="mattersArising"></textarea></label>
+          </div></fieldset>
+          <fieldset><legend>5. Agenda Items &amp; Key Discussions</legend><div class="meeting-grid">
+            <label class="meeting-field full-width">Agenda Item 1 Topic<input name="agenda1Topic" /></label><label class="meeting-field full-width">Presented By<input name="agenda1Presenter" /></label><label class="meeting-field full-width">Summary of Discussion<textarea name="agenda1Discussion"></textarea></label><label class="meeting-field full-width">Decision / Consensus Reached<textarea name="agenda1Decision"></textarea></label>
+            <label class="meeting-field full-width">Agenda Item 2 Topic<input name="agenda2Topic" /></label><label class="meeting-field full-width">Presented By<input name="agenda2Presenter" /></label><label class="meeting-field full-width">Summary of Discussion<textarea name="agenda2Discussion"></textarea></label><label class="meeting-field full-width">Decision / Consensus Reached<textarea name="agenda2Decision"></textarea></label>
+          </div><h3>Financial &amp; Treasurer's Report (VUV)</h3><div class="meeting-grid">
+            <label class="meeting-field">Opening Balance<input name="openingBalance" type="number" min="0" step="any" /></label><label class="meeting-field">Income / Contributions<input name="income" type="number" min="0" step="any" /></label><label class="meeting-field">Expenses<input name="expenses" type="number" min="0" step="any" /></label><label class="meeting-field">Closing Balance<input name="closingBalance" type="number" min="0" step="any" /></label><label class="meeting-field full-width">Notes on Funds / Community Projects<textarea name="fundNotes"></textarea></label>
+          </div></fieldset>
+          <fieldset><legend>6. Action Plan &amp; Responsibilities</legend><table class="action-plan"><thead><tr><th>Action Item / Task</th><th>Assigned To (Name &amp; Role)</th><th>Target Date</th></tr></thead><tbody>
+            <tr><td><input aria-label="Action item 1" name="action1" /></td><td><input aria-label="Assigned person 1" name="assigned1" /></td><td><input aria-label="Target date 1" name="target1" type="date" /></td></tr>
+            <tr><td><input aria-label="Action item 2" name="action2" /></td><td><input aria-label="Assigned person 2" name="assigned2" /></td><td><input aria-label="Target date 2" name="target2" type="date" /></td></tr>
+            <tr><td><input aria-label="Action item 3" name="action3" /></td><td><input aria-label="Assigned person 3" name="assigned3" /></td><td><input aria-label="Target date 3" name="target3" type="date" /></td></tr>
+            <tr><td><input aria-label="Action item 4" name="action4" /></td><td><input aria-label="Assigned person 4" name="assigned4" /></td><td><input aria-label="Target date 4" name="target4" type="date" /></td></tr>
+          </tbody></table></fieldset>
+          <fieldset><legend>7. Any Other Business &amp; Closing</legend><div class="meeting-grid">
+            <label class="meeting-field full-width">Open Floor Feedback (Families, Youth, and Elders)<textarea name="openFeedback"></textarea></label><label class="meeting-field">Next Meeting Date<input name="nextMeetingDate" type="date" /></label><label class="meeting-field">Next Meeting Time<input name="nextMeetingTime" type="time" /></label><label class="meeting-field full-width">Next Meeting Location<input name="nextMeetingLocation" /></label><label class="meeting-field full-width">Closing Prayer Led By<input name="closingPrayer" /></label>
+          </div></fieldset>
+          <fieldset><legend>8. Official Sign-Off</legend><div class="meeting-grid">
+            <label class="meeting-field">Prepared By (Secretary) — Name<input name="preparedByName" /></label><label class="meeting-field">Secretary Signature<input name="secretarySignature" /></label><label class="meeting-field">Secretary Sign-Off Date<input name="secretarySignoffDate" type="date" /></label>
+            <label class="meeting-field">Approved By (Chairperson) — Name<input name="approvedByName" /></label><label class="meeting-field">Chairperson Signature<input name="chairpersonSignature" /></label><label class="meeting-field">Chairperson Sign-Off Date<input name="chairpersonSignoffDate" type="date" /></label>
+          </div></fieldset>
+          <div class="form-actions"><button type="button" onclick="window.print()">Print / Save as PDF</button><button type="reset">Clear Form</button></div>
         </form>
       </section>
 
