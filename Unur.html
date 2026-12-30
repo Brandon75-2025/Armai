@@ -404,7 +404,25 @@
         .meeting-field input, .meeting-field select, .meeting-field textarea, .action-plan input { border-color: #777; background: white; }
         .meeting-field textarea { min-height: 52px; }
       }
-    </style>
+    
+      .auth-panel { margin-top: 1.5rem; padding: 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.12); }
+      .auth-panel h2 { margin: 0 0 0.6rem; color: white; font-size: 1.05rem; }
+      .auth-form { display: grid; gap: 0.6rem; }
+      .auth-form label { display: grid; gap: 0.2rem; font-size: 0.82rem; font-weight: bold; }
+      .auth-form input { width: 100%; min-width: 0; box-sizing: border-box; padding: 0.55rem; border: 1px solid #a9bbc0; border-radius: 5px; font: inherit; }
+      .auth-panel button { width: 100%; margin-top: 0.4rem; border: 0; border-radius: 5px; padding: 0.6rem; background: #e8f1f2; color: #0f4c5c; font: inherit; font-weight: bold; cursor: pointer; }
+      .auth-status { margin: 0.65rem 0 0; font-size: 0.78rem; overflow-wrap: anywhere; }
+      .auth-status.error { color: #ffe2dc; }
+      .meeting-access-note { padding: 1rem; border-left: 4px solid #0f4c5c; background: rgba(237,246,247,0.96); }
+      .meeting-history { margin-top: 1.5rem; }
+      .meeting-history-list { display: grid; gap: 0.75rem; }
+      .meeting-record { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem; border-radius: 8px; background: #edf6f7; }
+      .meeting-record h4, .meeting-record p { margin: 0; }
+      .meeting-record-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .meeting-record-actions button { padding: 0.5rem 0.75rem; border: 0; border-radius: 5px; background: #0f4c5c; color: white; cursor: pointer; }
+      @media (max-width: 700px) { .auth-panel { width: auto; margin: 1rem 0 0; } }
+      @media print { .auth-panel, .meeting-history, #meetingAccessNotice { display: none !important; } }
+</style>
   </head>
   <body>
     <header>
@@ -415,6 +433,19 @@
         <a href="#meeting-form">Meeting Form</a>
         <a href="#contact">Contact</a>
       </nav>
+      <section class="auth-panel" aria-labelledby="authHeading">
+        <h2 id="authHeading">Executive Login</h2>
+        <form class="auth-form" id="loginForm">
+          <label>Email<input id="loginEmail" name="email" type="email" autocomplete="username" required /></label>
+          <label>Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required /></label>
+          <button type="submit">Log In</button>
+        </form>
+        <div id="accountPanel" hidden>
+          <p id="signedInEmail"></p>
+          <button id="logoutButton" type="button">Log Out</button>
+        </div>
+        <p id="authStatus" class="auth-status" role="status" aria-live="polite">Checking secure executive access…</p>
+      </section>
     </header>
 
     <main>
@@ -558,7 +589,7 @@
         <p>Association leaders and elected community representatives.</p>
         <div class="community-grid" id="communityGrid"></div>
 
-        <form class="member-form" id="memberForm">
+        <form class="member-form executive-only" id="memberForm" hidden>
           <label>
             Member Name
             <input type="text" id="memberName" required />
@@ -583,7 +614,8 @@
       <section id="meeting-form">
         <h2>Association Meeting Report &amp; Minutes</h2>
         <p>Yusum fom ya blong rekodem eni miting blong UNUR ILONGOH Association. Fulumap wan fom blong wanwan miting, afta printim o sevem olsem wan PDF.</p>
-        <form class="meeting-form" id="meetingReportForm">
+        <p id="meetingAccessNotice" class="meeting-access-note">Meeting reports are restricted to approved executive members. Sign in using the panel to access the form.</p>
+        <form class="meeting-form executive-only" id="meetingReportForm" hidden>
           <fieldset><legend>1. Meeting Details</legend><div class="meeting-grid">
             <label class="meeting-field full-width">Meeting Type<select name="meetingType"><option value="">Select meeting type</option><option>General Community Meeting</option><option>Executive Committee Meeting</option><option>Special / Emergency Meeting</option></select></label>
             <label class="meeting-field">Date<input type="date" name="meetingDate" /></label><label class="meeting-field">Location / Village<input type="text" name="meetingLocation" /></label>
@@ -621,8 +653,12 @@
             <label class="meeting-field">Prepared By (Secretary) — Name<input name="preparedByName" /></label><label class="meeting-field">Secretary Signature<input name="secretarySignature" /></label><label class="meeting-field">Secretary Sign-Off Date<input name="secretarySignoffDate" type="date" /></label>
             <label class="meeting-field">Approved By (Chairperson) — Name<input name="approvedByName" /></label><label class="meeting-field">Chairperson Signature<input name="chairpersonSignature" /></label><label class="meeting-field">Chairperson Sign-Off Date<input name="chairpersonSignoffDate" type="date" /></label>
           </div></fieldset>
-          <div class="form-actions"><button type="button" onclick="window.print()">Print / Save as PDF</button><button type="reset">Clear Form</button></div>
+          <div class="form-actions"><button type="button" id="saveMeetingReport">Save Meeting Report</button><button type="button" onclick="window.print()">Print / Save as PDF</button><button type="reset">Clear Form</button></div>
         </form>
+        <div class="meeting-history executive-only" id="meetingHistory" hidden>
+          <h3>Saved Meeting Reports</h3>
+          <div id="meetingHistoryList" class="meeting-history-list"></div>
+        </div>
       </section>
 
       <section id="contact">
@@ -650,7 +686,7 @@
           </article>
         </div>
 
-        <form class="contact-form" id="contactForm">
+        <form class="contact-form executive-only" id="contactForm" hidden>
           <label>
             Email Address
             <input
@@ -680,186 +716,297 @@
       </section>
     </main>
 
-    <script>
-      const galleryImages = document.querySelectorAll(
-        ".home-gallery .home-image",
-      );
-      const previousButton = document.querySelector(".gallery-button.prev");
-      const nextButton = document.querySelector(".gallery-button.next");
-      const galleryCount = document.querySelector(".gallery-count");
-      const galleryCaption = document.querySelector(".gallery-caption");
-      const galleryLabels = {
-        12: "NUR ORONG",
-      };
-      let currentImage = 0;
+    <script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-      function showGalleryImage(index) {
-        currentImage = (index + galleryImages.length) % galleryImages.length;
-        galleryImages.forEach((image, imageIndex) => {
-          image.classList.toggle("active", imageIndex === currentImage);
-        });
-        const label = galleryLabels[currentImage];
-        galleryCaption.textContent = label || "";
-        galleryCaption.classList.toggle("active", Boolean(label));
-        galleryCount.textContent =
-          currentImage + 1 + " / " + galleryImages.length;
-      }
+const SUPABASE_URL = "https://iqvpadrcdmdxwimtdnwe.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vqVJ1FA43kCH1a0lI5wxkw_c3_DKk9O";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-      previousButton.addEventListener("click", () => {
-        showGalleryImage(currentImage - 1);
+const galleryImages = document.querySelectorAll(".home-gallery .home-image");
+const previousButton = document.querySelector(".gallery-button.prev");
+const nextButton = document.querySelector(".gallery-button.next");
+const galleryCount = document.querySelector(".gallery-count");
+const galleryCaption = document.querySelector(".gallery-caption");
+const galleryLabels = { 12: "NUR ORONG" };
+let currentImage = 0;
+
+function showGalleryImage(index) {
+  currentImage = (index + galleryImages.length) % galleryImages.length;
+  galleryImages.forEach((image, imageIndex) => image.classList.toggle("active", imageIndex === currentImage));
+  const label = galleryLabels[currentImage];
+  galleryCaption.textContent = label || "";
+  galleryCaption.classList.toggle("active", Boolean(label));
+  galleryCount.textContent = currentImage + 1 + " / " + galleryImages.length;
+}
+previousButton.addEventListener("click", () => showGalleryImage(currentImage - 1));
+nextButton.addEventListener("click", () => showGalleryImage(currentImage + 1));
+
+const communityGrid = document.getElementById("communityGrid");
+const memberForm = document.getElementById("memberForm");
+const contactForm = document.getElementById("contactForm");
+const meetingForm = document.getElementById("meetingReportForm");
+const meetingHistory = document.getElementById("meetingHistory");
+const meetingHistoryList = document.getElementById("meetingHistoryList");
+const meetingAccessNotice = document.getElementById("meetingAccessNotice");
+const loginForm = document.getElementById("loginForm");
+const accountPanel = document.getElementById("accountPanel");
+const authStatus = document.getElementById("authStatus");
+let isExecutive = false;
+let authRequest = 0;
+
+function setAuthStatus(message, isError = false) {
+  authStatus.textContent = message;
+  authStatus.classList.toggle("error", isError);
+}
+
+function setExecutiveControlsVisible(visible) {
+  memberForm.hidden = !visible;
+  contactForm.hidden = !visible;
+  meetingForm.hidden = !visible;
+  meetingHistory.hidden = !visible;
+  meetingAccessNotice.hidden = visible;
+}
+
+function showLoadError(container, message) {
+  const notice = document.createElement("p");
+  notice.textContent = message;
+  container.replaceChildren(notice);
+}
+
+async function loadCommunityMembers() {
+  const { data, error } = await supabase.from("association_members").select("id, name, position").order("position");
+  if (error) {
+    showLoadError(communityGrid, "Community member details are unavailable: " + error.message);
+    return;
+  }
+  communityGrid.replaceChildren();
+  if (data.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.textContent = "No elected members added yet.";
+    communityGrid.appendChild(emptyMessage);
+    return;
+  }
+  data.forEach((member) => {
+    const card = document.createElement("article");
+    card.className = "community-card";
+    const role = document.createElement("h3");
+    role.textContent = member.position;
+    const name = document.createElement("p");
+    name.textContent = member.name;
+    card.append(role, name);
+    if (isExecutive) {
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = "Remove";
+      removeButton.addEventListener("click", async () => {
+        const { error: deleteError } = await supabase.from("association_members").delete().eq("id", member.id);
+        if (deleteError) { setAuthStatus("Could not remove this member: " + deleteError.message, true); return; }
+        await loadCommunityMembers();
       });
+      card.appendChild(removeButton);
+    }
+    communityGrid.appendChild(card);
+  });
+}
 
-      nextButton.addEventListener("click", () => {
-        showGalleryImage(currentImage + 1);
+memberForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!isExecutive) { setAuthStatus("Executive access is required to manage members.", true); return; }
+  const name = document.getElementById("memberName").value.trim();
+  const position = document.getElementById("memberRole").value;
+  if (!name || !position) return;
+  const { error } = await supabase.from("association_members").upsert({ name, position }, { onConflict: "position" });
+  if (error) { setAuthStatus("Could not save this member: " + error.message, true); return; }
+  memberForm.reset();
+  await loadCommunityMembers();
+  setAuthStatus("Community member saved.");
+});
+
+function renderContactDetails(details) {
+  document.getElementById("contactEmail").textContent = details?.email || "Email address will be added here";
+  document.getElementById("contactPhone").textContent = details?.phone || "Phone number will be added here";
+  const social = document.getElementById("contactSocial");
+  if (details?.social) {
+    const link = document.createElement("a");
+    link.href = details.social;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = details.social;
+    social.replaceChildren(link);
+  } else {
+    social.textContent = "Social media link will be added here";
+  }
+  document.getElementById("contactEmailInput").value = details?.email || "";
+  document.getElementById("contactPhoneInput").value = details?.phone || "";
+  document.getElementById("contactSocialInput").value = details?.social || "";
+}
+
+async function loadContactDetails() {
+  const { data, error } = await supabase.from("association_contacts").select("email, phone, social").eq("id", 1).maybeSingle();
+  if (error) {
+    renderContactDetails(null);
+    document.getElementById("contactEmail").textContent = "Contact details are unavailable: " + error.message;
+    return;
+  }
+  renderContactDetails(data);
+}
+
+contactForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!isExecutive) { setAuthStatus("Executive access is required to manage contact details.", true); return; }
+  const details = {
+    id: 1,
+    email: document.getElementById("contactEmailInput").value.trim() || null,
+    phone: document.getElementById("contactPhoneInput").value.trim() || null,
+    social: document.getElementById("contactSocialInput").value.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from("association_contacts").upsert(details, { onConflict: "id" });
+  if (error) { setAuthStatus("Could not save contact details: " + error.message, true); return; }
+  await loadContactDetails();
+  setAuthStatus("Association contact details saved.");
+});
+
+function fillMeetingForm(data) {
+  meetingForm.reset();
+  Object.entries(data).forEach(([name, value]) => {
+    const control = meetingForm.elements.namedItem(name);
+    if (!control) return;
+    if (control instanceof RadioNodeList) {
+      Array.from(control).forEach((input) => { input.checked = input.value === value; });
+    } else {
+      control.value = value ?? "";
+    }
+  });
+}
+
+function renderMeetingHistory(records) {
+  meetingHistoryList.replaceChildren();
+  if (records.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No meeting reports have been saved yet.";
+    meetingHistoryList.appendChild(empty);
+    return;
+  }
+  records.forEach((record) => {
+    const article = document.createElement("article");
+    article.className = "meeting-record";
+    const details = document.createElement("div");
+    const title = document.createElement("h4");
+    title.textContent = record.meeting_type || "Association meeting";
+    const date = document.createElement("p");
+    date.textContent = record.meeting_date || new Date(record.created_at).toLocaleDateString();
+    details.append(title, date);
+    const actions = document.createElement("div");
+    actions.className = "meeting-record-actions";
+    const loadButton = document.createElement("button");
+    loadButton.type = "button";
+    loadButton.textContent = "Load into form";
+    loadButton.addEventListener("click", () => { fillMeetingForm(record.report_data); meetingForm.scrollIntoView({ behavior: "smooth" }); });
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm("Delete this saved meeting report? This cannot be undone.")) return;
+      const { error } = await supabase.from("meeting_reports").delete().eq("id", record.id);
+      if (error) { setAuthStatus("Could not delete the meeting report: " + error.message, true); return; }
+      await loadMeetingReports();
+    });
+    actions.append(loadButton, deleteButton);
+    article.append(details, actions);
+    meetingHistoryList.appendChild(article);
+  });
+}
+
+async function loadMeetingReports() {
+  const { data, error } = await supabase.from("meeting_reports").select("id, meeting_type, meeting_date, report_data, created_at").order("created_at", { ascending: false });
+  if (error) { showLoadError(meetingHistoryList, "Could not load saved meeting reports: " + error.message); return; }
+  renderMeetingHistory(data);
+}
+
+document.getElementById("saveMeetingReport").addEventListener("click", async () => {
+  if (!isExecutive) { setAuthStatus("Executive access is required to save meeting reports.", true); return; }
+  const data = Object.fromEntries(new FormData(meetingForm).entries());
+  const saveButton = document.getElementById("saveMeetingReport");
+  saveButton.disabled = true;
+  const { error } = await supabase.from("meeting_reports").insert({
+    meeting_type: data.meetingType || null,
+    meeting_date: data.meetingDate || null,
+    report_data: data,
+  });
+  saveButton.disabled = false;
+  if (error) { setAuthStatus("Could not save the meeting report: " + error.message, true); return; }
+  await loadMeetingReports();
+  setAuthStatus("Meeting report saved securely.");
+});
+
+async function applySession(session) {
+  const requestId = ++authRequest;
+  isExecutive = false;
+  setExecutiveControlsVisible(false);
+  const user = session?.user ?? null;
+  loginForm.hidden = Boolean(user);
+  accountPanel.hidden = !user;
+  if (!user) {
+    document.getElementById("signedInEmail").textContent = "";
+    setAuthStatus("Sign in with an invited executive account to manage private records.");
+    await Promise.all([loadCommunityMembers(), loadContactDetails()]);
+    return;
+  }
+  document.getElementById("signedInEmail").textContent = "Signed in as " + (user.email || "executive member");
+  setAuthStatus("Checking executive membership…");
+  const { data, error } = await supabase.from("executive_members").select("email").eq("email", (user.email || "").toLowerCase()).eq("active", true).maybeSingle();
+  if (requestId !== authRequest) return;
+  if (error) { setAuthStatus("Could not verify executive access. The Supabase setup SQL may not have been run: " + error.message, true); return; }
+  if (!data) { setAuthStatus("This account is signed in but is not approved for executive access.", true); return; }
+  isExecutive = true;
+  setExecutiveControlsVisible(true);
+  setAuthStatus("Executive access verified.");
+  await Promise.all([loadCommunityMembers(), loadContactDetails(), loadMeetingReports()]);
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = loginForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: document.getElementById("loginEmail").value.trim(),
+    password: document.getElementById("loginPassword").value,
+  });
+  button.disabled = false;
+  if (error) { setAuthStatus("Sign-in failed: " + error.message, true); return; }
+  document.getElementById("loginPassword").value = "";
+  await applySession(data.session);
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) { setAuthStatus("Could not sign out: " + error.message, true); return; }
+  await applySession(null);
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  setTimeout(() => { void applySession(session); }, 0);
+});
+
+const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+if (sessionError) { setAuthStatus("Could not check the login session: " + sessionError.message, true); }
+else { await applySession(sessionData.session); }
+
+const navigationLinks = document.querySelectorAll("nav a");
+const sections = document.querySelectorAll("main section");
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      navigationLinks.forEach((link) => {
+        link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id);
       });
-
-      const communityGrid = document.getElementById("communityGrid");
-      const memberForm = document.getElementById("memberForm");
-      const memberName = document.getElementById("memberName");
-      const memberRole = document.getElementById("memberRole");
-      const storageKey = "unurIlongohCommunityMembers";
-
-      function getCommunityMembers() {
-        try {
-          return JSON.parse(localStorage.getItem(storageKey)) || [];
-        } catch {
-          return [];
-        }
-      }
-
-      function saveCommunityMembers(members) {
-        localStorage.setItem(storageKey, JSON.stringify(members));
-      }
-
-      function renderCommunityMembers() {
-        const members = getCommunityMembers();
-        communityGrid.replaceChildren();
-
-        if (members.length === 0) {
-          const emptyMessage = document.createElement("p");
-          emptyMessage.textContent = "No elected members added yet.";
-          communityGrid.appendChild(emptyMessage);
-          return;
-        }
-
-        members.forEach((member) => {
-          const card = document.createElement("article");
-          card.className = "community-card";
-
-          const role = document.createElement("h3");
-          role.textContent = member.role;
-
-          const name = document.createElement("p");
-          name.textContent = member.name;
-
-          const removeButton = document.createElement("button");
-          removeButton.type = "button";
-          removeButton.textContent = "Remove";
-          removeButton.addEventListener("click", () => {
-            saveCommunityMembers(
-              getCommunityMembers().filter((item) => item.role !== member.role),
-            );
-            renderCommunityMembers();
-          });
-
-          card.append(role, name, removeButton);
-          communityGrid.appendChild(card);
-        });
-      }
-
-      memberForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const name = memberName.value.trim();
-        const role = memberRole.value;
-        if (!name || !role) return;
-
-        const members = getCommunityMembers();
-        const otherMembers = members.filter((item) => item.role !== role);
-        saveCommunityMembers([{ name, role }, ...otherMembers]);
-        memberForm.reset();
-        renderCommunityMembers();
-        document
-          .getElementById("members")
-          .scrollIntoView({ behavior: "smooth" });
-      });
-
-      renderCommunityMembers();
-
-      const contactForm = document.getElementById("contactForm");
-      const contactEmailInput = document.getElementById("contactEmailInput");
-      const contactPhoneInput = document.getElementById("contactPhoneInput");
-      const contactSocialInput = document.getElementById("contactSocialInput");
-      const contactEmail = document.getElementById("contactEmail");
-      const contactPhone = document.getElementById("contactPhone");
-      const contactSocial = document.getElementById("contactSocial");
-      const contactStorageKey = "unurIlongohContactDetails";
-
-      function loadContactDetails() {
-        let details = {};
-        try {
-          details = JSON.parse(localStorage.getItem(contactStorageKey)) || {};
-        } catch {
-          details = {};
-        }
-
-        contactEmail.textContent =
-          details.email || "Email address will be added here";
-        contactPhone.textContent =
-          details.phone || "Phone number will be added here";
-
-        if (details.social) {
-          contactSocial.replaceChildren();
-          const socialLink = document.createElement("a");
-          socialLink.href = details.social;
-          socialLink.target = "_blank";
-          socialLink.rel = "noopener";
-          socialLink.textContent = details.social;
-          contactSocial.appendChild(socialLink);
-        } else {
-          contactSocial.textContent = "Social media link will be added here";
-        }
-
-        contactEmailInput.value = details.email || "";
-        contactPhoneInput.value = details.phone || "";
-        contactSocialInput.value = details.social || "";
-      }
-
-      contactForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        localStorage.setItem(
-          contactStorageKey,
-          JSON.stringify({
-            email: contactEmailInput.value.trim(),
-            phone: contactPhoneInput.value.trim(),
-            social: contactSocialInput.value.trim(),
-          }),
-        );
-        loadContactDetails();
-      });
-
-      loadContactDetails();
-
-      const navigationLinks = document.querySelectorAll("nav a");
-      const sections = document.querySelectorAll("main section");
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              navigationLinks.forEach((link) => {
-                link.classList.toggle(
-                  "active",
-                  link.getAttribute("href") === "#" + entry.target.id,
-                );
-              });
-            }
-          });
-        },
-        { rootMargin: "-20% 0px -60% 0px" },
-      );
-
-      sections.forEach((section) => observer.observe(section));
-    </script>
+    }
+  });
+}, { rootMargin: "-20% 0px -60% 0px" });
+sections.forEach((section) => observer.observe(section));
+</script>
   </body>
 </html>
 
